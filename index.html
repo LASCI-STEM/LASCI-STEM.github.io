@@ -1,0 +1,1373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>INFORMATEACH - LASCI Fact Book</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Using Inter font as a modern, legible choice */
+        body {
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+            background-color: #0f172a; /* Slate 900 for dark mode base */
+        }
+        
+        /* Custom styling for the main content cards (JHS/SHS/AI) */
+        .content-card {
+            @apply flex items-center border-2 border-transparent cursor-pointer;
+            transition: all 0.2s ease-in-out;
+        }
+        .content-card:hover {
+            transform: scale(1.02);
+            /* Consistent hover effect: use a standard shadow, but keep the ring/border for the color accent */
+            @apply shadow-2xl ring-4 ring-cyan-400/50 border-cyan-400; 
+        }
+        .gallery-item {
+            @apply bg-gray-700 aspect-square rounded-xl flex items-center justify-center p-3 transition-colors duration-200 text-white;
+        }
+        .teacher-initials {
+            @apply w-16 h-16 sm:w-20 sm:h-20 rounded-full flex items-center justify-center mr-4 sm:mr-6 flex-shrink-0 font-bold text-white shadow-xl;
+        }
+        
+        /* --- STAGGERED TRANSITION STYLES (FLYING EFFECT) --- */
+        .transition-item {
+            transition: opacity 0.5s ease-in-out, transform 0.5s ease-in-out;
+            will-change: opacity, transform;
+        }
+        /* These initial states are what we apply *before* sliding away or into view */
+        .slide-out {
+            transform: translateX(-50px);
+            opacity: 0;
+            pointer-events: none;
+        }
+        /* This is the final, visible, and interactive state */
+        .visible-state {
+            transform: translateX(0) !important;
+            opacity: 1 !important;
+            pointer-events: auto !important;
+        }
+        .subject-grades {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.4s ease-out, padding-top 0.4s ease-out;
+        }
+        .subject-grades.open {
+            max-height: 500px; 
+            padding-top: 0.5rem;
+        }
+        /* Custom styles for the Chat History area */
+        #chat-history {
+            scroll-behavior: smooth;
+        }
+        /* Style for the AI's response text, allowing it to display markdown structure cleanly */
+        #chat-history .ai-message-content strong {
+            @apply font-extrabold text-indigo-700;
+        }
+        #chat-history .ai-message-content h3 {
+             @apply text-lg font-bold mt-2 mb-1 text-gray-800;
+        }
+        #chat-history .ai-message-content ul, #chat-history .ai-message-content ol {
+            @apply list-disc pl-5 mt-1;
+        }
+        
+    </style>
+</head>
+<body class="min-h-screen antialiased">
+
+    <!-- Main Content Wrapper: centered and constrained -->
+    <div class="main-content-wrapper max-w-xl mx-auto w-full mt-12 overflow-hidden 
+                sm:max-w-2xl md:max-w-4xl lg:max-w-6xl">
+        
+        <!-- WRAPPER FOR SLIDING CONTENT -->
+        <div id="views-wrapper" class="flex w-[300%] transition-transform duration-500 ease-in-out">
+
+            <!-- ============================================== -->
+            <!-- 1. HOME VIEW (Initial Page) -->
+            <!-- NOTE: Re-added transition-item slide-in classes -->
+            <!-- ============================================== -->
+            <div id="home-view" class="w-1/3 flex-shrink-0 p-4 sm:p-6">
+                
+                <header id="home-header" class="mb-8 transition-item slide-in"> 
+                    
+                    <div class="flex justify-between items-center h-12 mb-4">
+                        <div class="p-2 bg-gray-700 rounded-full shadow-md">
+                            <svg class="w-6 h-6 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 0a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                        </div>
+                        <h1 class="text-2xl font-extrabold text-white text-center">INFORMATEACH</h1>
+                        <div class="flex space-x-3">
+                            <!-- Settings button placeholder -->
+                            <button aria-label="Settings" class="p-2 text-cyan-400 hover:text-cyan-300 transition-colors">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/24/24" id="settings-icon"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37.527.288 1.135.432 1.75.432 0 0 .524.088 1.047 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="relative flex items-center shadow-xl rounded-xl">
+                        <!-- ADDED ID FOR JAVASCRIPT ACCESS -->
+                        <input type="text" placeholder="Search for a teacher, subject, or grade..." 
+                               id="search-input"
+                               class="w-full bg-gray-800 text-white border-2 border-gray-700 rounded-xl p-3 pl-12 text-base 
+                                      focus:ring-2 focus:ring-cyan-400 focus:border-cyan-400 placeholder-gray-400 transition duration-150"
+                               aria-label="Search for teacher information">
+                        
+                        <svg class="absolute left-3 w-6 h-6 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                        </svg>
+                    </div>
+                    <p class="text-xs text-gray-400 mt-2 ml-1">Press **Enter** to search all faculty and view results.</p>
+                </header>
+
+                <!-- NEW: Grid container for the three main cards on MD screens and up -->
+                <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                    
+                    <!-- JHS Section Container -->
+                    <div id="home-jhs-wrapper" class="transition-item slide-in">
+                        <section class="content-card bg-gray-800 p-4 sm:p-6 rounded-xl shadow-lg" id="jhs-card">
+                            <div class="teacher-initials bg-green-600 shadow-xl">
+                                <span class="text-2xl sm:text-3xl font-bold">JHS</span>
+                            </div>
+                            <div class="flex-grow">
+                                <h2 class="text-2xl font-bold text-white mb-1">JHS - Junior High</h2>
+                                <p class="text-gray-300 text-sm">View teacher directory and contact information.</p>
+                            </div>
+                        </section>
+                    </div>
+
+                    <!-- SHS Section Container -->
+                    <div id="home-shs-wrapper" class="transition-item slide-in">
+                        <section class="content-card bg-gray-800 p-4 sm:p-6 rounded-xl shadow-lg" id="shs-card">
+                            <div class="teacher-initials bg-white text-gray-900 shadow-xl">
+                                <span class="text-2xl sm:text-3xl font-bold">SHS</span>
+                            </div>
+                            <div class="flex-grow">
+                                <h2 class="text-2xl font-bold text-white mb-1">SHS - Senior High</h2>
+                                <p class="text-gray-300 text-sm">View teacher directory and contact information.</p>
+                            </div>
+                        </section>
+                    </div>
+                    
+                    <!-- LASCI AI Section Container (NEW) -->
+                    <div id="home-lasci-ai-wrapper" class="md:col-span-2 lg:col-span-1 transition-item slide-in">
+                        <section class="content-card bg-gray-800 p-4 sm:p-6 rounded-xl shadow-lg" id="lasci-ai-card" 
+                                 style="--tw-ring-color: #6366f1; --tw-ring-opacity: 0.5; --tw-shadow-color: #4f46e5;">
+                            <div class="teacher-initials bg-indigo-600 shadow-xl">
+                                <span class="text-2xl sm:text-3xl font-bold">AI</span>
+                            </div>
+                            <div class="flex-grow">
+                                <h2 class="text-2xl font-bold text-white mb-1">LASCI Fact Book</h2>
+                                <p class="text-gray-300 text-sm">Get instant answers about the school, study, and environment.</p>
+                            </div>
+                        </section>
+                    </div>
+                </div> <!-- END Grid container for the three main cards -->
+
+                <section id="home-staff-section" class="mt-8">
+                    <h3 id="staff-title" class="text-lg font-semibold text-white mb-4 transition-item slide-in">Faculty and Staff Overview</h3>
+                    
+                    <div id="staff-grid" class="grid grid-cols-4 gap-3">
+                        <!-- Re-added transition-item slide-in to these for staggered effect -->
+                        <div data-staff-item class="gallery-item transition-item slide-in" role="img" aria-label="Teacher profile icon"><span class="text-4xl">🧑‍🏫</span></div>
+                        <div data-staff-item class="gallery-item transition-item slide-in" role="img" aria-label="Staff profile icon"><span class="text-4xl">👨‍💼</span></div>
+                        <div data-staff-item class="gallery-item transition-item slide-in" role="img" aria-label="Advisor profile icon"><span class="text-4xl">👩‍🎓</span></div>
+                        <div data-staff-item class="gallery-item transition-item slide-in" role="img" aria-label="Science Faculty profile icon"><span class="text-4xl">👨‍🔬</span></div>
+                        <div data-staff-item class="col-span-1 gallery-item transition-item slide-in" role="img" aria-label="Admin Staff icon"><span class="text-4xl">📚</span></div>
+                        
+                        <div data-staff-item class="col-span-3 bg-gray-800 p-3 rounded-xl shadow-lg flex flex-col justify-center transition-item slide-in"> 
+                            <p class="text-sm font-medium text-white mb-1">Quick Search Directory</p>
+                            <div class="h-1 bg-gray-700 w-11/12 rounded-full"></div> 
+                        </div>
+                    </div>
+                </section>
+            </div>
+            <!-- ============================================== -->
+            <!-- END HOME VIEW -->
+            <!-- ============================================== -->
+
+
+            <!-- ============================================== -->
+            <!-- 2. DIRECTORY VIEW (1/3 width) -->
+            <!-- ============================================== -->
+            <div id="directory-view" class="w-1/3 flex-shrink-0 p-4 sm:p-6 min-h-screen">
+                
+                <!-- NOTE: Elements here keep slide-in to be hidden initially -->
+                <button id="directory-back-button" data-target="home" class="transition-item slide-in bg-gray-800 text-gray-300 hover:text-cyan-400 flex items-center mb-6 transition-colors font-medium text-lg rounded-xl px-4 py-2 shadow-lg hover:bg-gray-700">
+                    <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+                    Back to Home
+                </button>
+                
+                <h3 class="transition-item slide-in text-3xl font-extrabold text-white mb-6" id="section-title"></h3>
+
+                <!-- 1. Teacher List Container (Shown for JHS/SHS) -->
+                <div id="teacher-list" class="grid gap-4 grid-cols-2 lg:grid-cols-3">
+                    <!-- Teacher profiles will be injected here -->
+                </div>
+                
+                <!-- NEW: No Results Message (Hidden by default) -->
+                <p id="no-results-message" class="text-center text-gray-400 text-lg py-10 transition-item slide-in hidden"></p>
+
+                <!-- 2. LASCI AI Chat Container (Shown for LASCI_AI) -->
+                <div id="ai-chat-container" class="hidden flex flex-col h-[75vh] sm:h-[80vh] bg-white rounded-xl shadow-2xl relative">
+                    <header class="p-3 bg-indigo-700 text-white rounded-t-xl text-center shadow-lg">
+                        <h2 class="text-xl font-bold">LASCI Instant Fact Book</h2>
+                    </header>
+
+                    <!-- Chat History Area -->
+                    <div id="chat-history" class="flex-grow overflow-y-auto p-4 space-y-3 bg-gray-50">
+                        <!-- Messages will be injected here -->
+                    </div>
+
+                    <!-- Initial Choice Buttons -->
+                    <div id="initial-choices" class="flex flex-wrap justify-center p-2 border-t border-gray-200">
+                        <!-- Buttons injected by JS -->
+                    </div>
+
+                    <!-- Loading Indicator (Kept hidden, as there is no real loading) -->
+                    <div id="loading-indicator" class="hidden text-center text-indigo-600 p-2 font-semibold bg-white border-t border-gray-200">
+                        <svg class="animate-spin h-5 w-5 mr-3 inline-block" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        Loading instant response...
+                    </div>
+
+                    <!-- Input Area (DISABLED) -->
+                    <div class="flex items-end bg-white p-3 border-t border-gray-200 rounded-b-xl">
+                        <textarea id="user-input" 
+                                placeholder="Select a question below to get an instant answer." 
+                                class="flex-grow resize-none p-2 border border-gray-300 rounded-lg focus:ring-0 focus:border-gray-300 transition duration-150 ease-in-out mr-2 h-10 overflow-hidden bg-gray-100 text-gray-500" 
+                                rows="1" maxlength="500" disabled></textarea>
+                        <button id="send-button" 
+                                class="p-2 bg-indigo-600 opacity-50 text-white rounded-full transition duration-150 ease-in-out shadow-md"
+                                aria-label="Send Message" disabled>
+                                <svg xmlns="http://www.w3.org/24/24" viewBox="0 0 24 24" fill="currentColor" class="w-6 h-6">
+                                    <path d="M3.478 2.405a.75.75 0 0 0-.926.94l2.432 7.917H3.75a.75.75 0 0 0-.75.75v6.75a.75.75 0 0 0 1.5 0v-6.393l.888 2.89a.75.75 0 0 0 .736.467h7.24a.75.75 0 0 0 .736-.467l.888-2.89v6.393a.75.75 0 0 0 1.5 0v-6.75a.75.75 0 0 0-.75-.75h-2.138l2.432-7.917a.75.75 0 0 0-.926-.94l-15 11.25a.75.75 0 0 0 .546 1.346l13.5 1.5a.75.75 0 0 0 .937-.525l.888-2.89a.75.75 0 0 0-.736-.467h-7.24a.75.75 0 0 0-.736.467l-.888 2.89v-6.393a.75.75 0 0 0-.75-.75h-2.138l-2.432-7.917a.75.75 0 0 0-.546-1.346z" />
+                                </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <!-- END DIRECTORY VIEW -->
+            <!-- ============================================== -->
+            
+            
+            <!-- ============================================== -->
+            <!-- 3. PROFILE VIEW (1/3 width) -->
+            <!-- ============================================== -->
+            <div id="profile-view" class="w-1/3 flex-shrink-0 p-4 sm:p-6">
+                
+                <button id="profile-back-button" data-target="directory" class="transition-item slide-in bg-gray-800 text-gray-300 hover:text-cyan-400 flex items-center mb-6 transition-colors font-medium text-lg rounded-xl px-4 py-2 shadow-lg hover:bg-gray-700">
+                    <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+                    Back to Directory
+                </button>
+                
+                <!-- Profile Container (for dynamic content) -->
+                <div id="teacher-profile-container" class="transition-item slide-in bg-gray-800 p-6 rounded-xl shadow-2xl">
+                    <!-- Dynamic content will be injected here -->
+                </div>
+            </div>
+            <!-- ============================================== -->
+            <!-- END PROFILE VIEW -->
+            <!-- ============================================== -->
+            
+        </div>
+        <!-- END WRAPPER FOR SLIDING CONTENT -->
+
+    </div>
+
+    <script type="module">
+        // --- Firebase Imports (Kept for consistency, but core logic removed) ---
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        
+        // --- MANDATORY GLOBAL VARIABLES & FIREBASE SETUP ---
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        let db, auth, userId = null;
+        let isInitialized = false; 
+
+        // --- GLOBAL STATE ---
+        let currentView = 'home';
+        let currentDirectoryData = null; // Stores the dataset currently displayed in the directory
+        let activeSearchQuery = null; // Stores the query when redirecting from home to directory
+
+        // --- ELEMENT REFERENCES (Unchanged) ---
+        const viewsWrapper = document.getElementById('views-wrapper');
+        const teacherListElement = document.getElementById('teacher-list');
+        const aiChatContainer = document.getElementById('ai-chat-container');
+        const sectionTitle = document.getElementById('section-title');
+        const jhsCard = document.getElementById('jhs-card');
+        const shsCard = document.getElementById('shs-card');
+        const lasciAiCard = document.getElementById('lasci-ai-card');
+        const directoryBackButton = document.getElementById('directory-back-button');
+        const profileBackButton = document.getElementById('profile-back-button');
+        const teacherProfileContainer = document.getElementById('teacher-profile-container');
+        const searchInput = document.getElementById('search-input');
+        const noResultsMessage = document.getElementById('no-results-message');
+        
+        const staffTitle = document.getElementById('staff-title');
+        const staffItems = Array.from(document.querySelectorAll('#staff-grid [data-staff-item]'));
+        
+        const homeElements = [
+            document.getElementById('home-header'),
+            document.getElementById('home-jhs-wrapper'),
+            document.getElementById('home-shs-wrapper'),
+            document.getElementById('home-lasci-ai-wrapper'),
+            staffTitle,
+            ...staffItems
+        ];
+        
+        // Animation constants
+        const ANIMATION_DURATION = 500; 
+        const STAGGER_DELAY = 100; 
+        const TRANSITION_WAIT = 500; 
+        
+        // --- STATIC AI CHAT DATA (Unchanged) ---
+        const STATIC_ANSWERS = {
+            "Study Methods": {
+                prompt: "Suggest the top 3 effective study methods for a high school student in a science-focused curriculum.",
+                response: `That's a great question for a science-integrated high school! Here are the top 3 effective study methods for a challenging curriculum:
+
+1.  **The Feynman Technique (Explain to Learn):**
+    * Study a complex topic (like a physics concept or a chemical reaction).
+    * Try to **teach it to someone else** (or pretend to). Use the simplest language possible.
+    * When you get stuck, that's a knowledge gap. Go back and review only that specific part.
+    * **Why it works:** It forces you to understand, not just memorize.
+
+2.  **Active Recall & Spaced Repetition:**
+    * **Active Recall:** Instead of passively rereading notes, use **practice tests** and flashcards. Close your book and try to remember the answer.
+    * **Spaced Repetition:** Review materials **just before you're about to forget them** (e.g., 1 day, 3 days, 1 week). This is far more effective than cramming.
+
+3.  **Mind Mapping & Diagramming:**
+    * For science subjects, visual learning is key. Draw **mind maps** to connect related formulas, principles, and theories.
+    * Sketch out **diagrams** for biological processes or lab procedures. This helps you see the "big picture" and the flow of information.`
+            },
+            "Fun Trivia": {
+                prompt: "Give me a fun trivia fact about science or Philippine history.",
+                response: `Here's a fun fact that's close to home for Laguna residents:
+
+**Trivia Fact:** The Philippines is home to the world's smallest active volcano, **Taal Volcano**, which is located in a caldera that is itself occupied by a lake. This incredible geological formation in Batangas is just a short distance from Laguna, serving as a powerful, real-world example of **Earth Science** concepts.`
+            },
+            "Environment Suggestion": {
+                prompt: "Suggest ways LASCI students can protect the environment within the school premises and in Laguna.",
+                response: `LASCI students can make a huge impact on the environment both on campus and in the local community of Laguna.
+
+1.  **Adopt a "Zero-Waste" Lunch Policy:**
+    * Commit to bringing reusable containers, water bottles, and utensils.
+    * This eliminates single-use plastics and significantly reduces the amount of non-biodegradable waste generated on campus.
+
+2.  **Digital-First Submission:**
+    * Encourage teachers to prioritize digital submission of assignments and notes.
+    * This saves **paper and printer resources** in a more sustainable and paperless campus.
+
+3.  **Puypuy River Clean-up Initiative:**
+    * Organize regular community outreach programs focused on **cleaning and monitoring the health of local waterways** like the Puypuy River in Bay, Laguna.
+    * This directly supports the local ecosystem and raises environmental awareness in the town.`
+            },
+            "All About LASCI": {
+                prompt: "Tell me about LAGUNA SCIENCE INTEGRATED HIGHSCHOOL (LASCI): its location, mission, and current curriculum focus.",
+                response: `Here is the essential information about **LAGUNA SCIENCE INTEGRATED HIGH SCHOOL (LASCI)**:
+
+* **Establishment:** LASCI was officially **Established in 2008**.
+* **Location:** The school is situated in **Brgy. Puypuy, Bay, Laguna**, under the SDO Laguna, Bay Sub-Office.
+* **Motto/Core Values:** The school lives by the motto: **Excellence. Discipline. Integrity.**
+    * *(Its Filipino slogan is: Disiplina, Dangal at Husay, Alagwa LaSci!)*
+* **Curriculum Focus:** As a Science Integrated High School, the curriculum is highly focused on **Science, Technology, Engineering, and Mathematics (STEM)**, aiming to develop students who excel in scientific inquiry and innovation to serve the nation.`
+            }
+        };
+
+        // --- UPDATED TEACHER DATA ---
+
+        // CONSOLIDATED AND UPDATED TEACHER DATA OBJECTS
+        
+        // J01: Myra Ancheta (Math G7, G8)
+        const J01_DATA = { 
+            id: "J01", 
+            name: "Ms. Myra Ancheta, T-III", 
+            subject: "Mathematics (G7, G8) / G7-Newton Adviser", 
+            initials: "MA", 
+            color: "green-500", 
+            imgUrl: "https://placehold.co/100x100/10b981/ffffff?text=MA", 
+            department: "Mathematics", 
+            email: "N/A", 
+            contact: "N/A", 
+            bio: "Ms. Ancheta is a highly qualified **Teacher III** specializing in **Mathematics**. Her dedication is evident as the class adviser for **G7 - Newton**. She focuses on building a strong foundational understanding of mathematical concepts.", 
+            subjects: [ 
+                { name: "Mathematics (Grade 7 - G7 Newton Adviser)", grades: ["Grade 7"] }, 
+                { name: "Mathematics (Grade 8)", grades: ["Grade 8"] }
+            ] 
+        };
+
+        // J02: Josephine L. Dechitan (AP G7, G9, G10)
+        const J02_DATA = { 
+            id: "J02", 
+            name: "Josephine L. Dechitan", 
+            subject: "Araling Panlipunan (AP) / G9-Dalton Adviser", 
+            initials: "JLD", 
+            color: "amber-500", 
+            imgUrl: "https://placehold.co/100x100/f59e0b/ffffff?text=JLD", 
+            department: "Social Sciences & History", 
+            email: "j.dechitan@lasci.edu.ph", 
+            contact: "N/A", 
+            bio: "Ms. Dechitan is a **Public School Teacher** and the class adviser for **G9 - Dalton**. She specializes in **Araling Panlipunan (AP)** across the junior high grades and actively serves as the adviser for the **SSLG (Supreme Student Leadership Group)**.", 
+            subjects: [ 
+                { name: "AP (Araling Panlipunan) (G9 Dalton Adviser)", grades: ["Grade 9"] }, 
+                { name: "AP (Araling Panlipunan) (G7)", grades: ["Grade 7"] },
+                { name: "AP (Araling Panlipunan) (G10)", grades: ["Grade 10"] },
+                { name: "SSLG (Supreme Student Leadership Group) Adviser", grades: ["Grade 7", "Grade 8", "Grade 9", "Grade 10"] } 
+            ] 
+        };
+
+        // J03: MARIA LEONORA B. VILLANUEVA (Science G7, Research G7/G8)
+        const J03_DATA = { 
+            id: "J03", 
+            name: "MARIA LEONORA B. VILLANUEVA", 
+            subject: "Science & Research (G7) / G7-Galileo Adviser", 
+            initials: "MLBV", 
+            color: "teal-500", 
+            imgUrl: "https://placehold.co/100x100/14b8a6/ffffff?text=MLBV", 
+            department: "Science and Technology", 
+            email: "m.villanueva@lasci.edu.ph", 
+            contact: "N/A", 
+            bio: "Ms. Villanueva is a dedicated **Science Teacher** with a **BS Agriculture** degree. She is the class adviser for **Grade 7 - Galileo** and teaches **G7 Science** and early **Research** methods, fostering scientific inquiry and innovation.", 
+            subjects: [ 
+                { name: "Science and Technology (G7 Galileo Adviser)", grades: ["Grade 7"] }, 
+                { name: "Research in Science (G7, G8)", grades: ["Grade 7", "Grade 8"] }, 
+                { name: "SCIRES Club Advisor (Co-Curricular)", grades: ["Grade 7", "Grade 8", "Grade 9", "Grade 10"] } 
+            ] 
+        };
+
+        // J04: Maria Victoria Garay (Science G10, Earth Science G11, GenBio G11)
+        const J04_S02_GARAY_DATA = { 
+            id: "J04", 
+            name: "Maria Victoria Garay", 
+            subject: "Biology & Earth Science Specialist / G11 Science", 
+            initials: "MVG", 
+            color: "emerald-600", 
+            imgUrl: "https://placehold.co/100x100/059669/ffffff?text=MVG", 
+            department: "Science and Technology (STEM)", 
+            email: "m.garay@lasci.edu.ph", 
+            contact: "N/A", 
+            bio: "Ms. Garay holds a **BS in Biology Major in Microbiology** and handles the **Biological** and **Earth Science** components of both JHS and SHS. She teaches G10 Science, General Biology, and Earth Science for Grade 11.", 
+            subjects: [ 
+                { name: "Integrated Science (G10 - Chemistry Focus)", grades: ["Grade 10"] }, 
+                { name: "General Biology 1 (G11)", grades: ["Grade 11"] }, 
+                { name: "Earth and Life Science (G11)", grades: ["Grade 11"] },
+                { name: "Environmental Science", grades: ["Grade 9"] }
+            ] 
+        };
+
+        // J05: Ms. Emeleen G. Ledesma (English G8, G9, G10)
+        const J05_DATA = { 
+            id: "J05", 
+            name: "Ms. Emeleen G. Ledesma", 
+            subject: "English (G8-G10) / Stellar Club", 
+            initials: "EGL", 
+            color: "green-500", 
+            imgUrl: "https://placehold.co/100x100/10b981/ffffff?text=EGL", 
+            department: "Languages", 
+            email: "e.ledesma@lasci.edu.ph", 
+            contact: "N/A", 
+            bio: "Ms. Ledesma holds a Master of Arts in English and a Bachelor of Secondary Education. She specializes in Advanced Grammar and World Literature, teaching **English Communication Arts** for Grades 8, 9, and 10. She advises the **Stellar Club**.", 
+            subjects: [ 
+                { name: "English Communication Arts (G8)", grades: ["Grade 8"] }, 
+                { name: "English Communication Arts (G9)", grades: ["Grade 9"] }, 
+                { name: "English Communication Arts (G10)", grades: ["Grade 10"] }, 
+                { name: "Stellar Club Advisor (Co-Curricular)", grades: ["Grade 7", "Grade 8", "Grade 9", "Grade 10"] } 
+            ] 
+        };
+
+        // J06: Nicole Araneta Avellana (ESP G8, Research G9/G10, TLE G9)
+        const J06_DATA = { 
+            id: "J06", 
+            name: "Nicole Araneta Avellana", 
+            subject: "ESP, TLE, Research / G8-Crick Adviser", 
+            initials: "NAA", 
+            color: "emerald-600", 
+            imgUrl: "https://placehold.co/100x100/059669/ffffff?text=NAA", 
+            department: "Science / Values / TLE", 
+            email: "n.avellana@lasci.edu.ph", 
+            contact: "N/A", 
+            bio: "Ms. Avellana holds a **MA in Science and Technology** and is the class adviser for **Grade 8 - CRICK**. She teaches a variety of subjects including **Values Education (ESP)**, **TLE**, and coordinates **Research** for higher JHS grades.", 
+            subjects: [ 
+                { name: "Edukasyon sa Pagpapakatao (Values) (G8)", grades: ["Grade 8"] }, 
+                { name: "Research in Applied Sciences (G9, G10)", grades: ["Grade 9", "Grade 10"] }, 
+                { name: "TLE (Technology and Home Eco) (G9)", grades: ["Grade 9"] },
+                { name: "Biological Science (G8 CRICK Adviser)", grades: ["Grade 8"] }
+            ] 
+        };
+
+        // J07: Marvin B. Cabrera (Filipino G10, Values G7, G9)
+        const J07_DATA = { 
+            id: "J07", 
+            name: "Marvin B. Cabrera", 
+            subject: "Filipino (G10), Values (G7, G9)", 
+            initials: "MBC", 
+            color: "fuchsia-400", 
+            imgUrl: "https://placehold.co/100x100/e879f9/ffffff?text=MBC", 
+            department: "Languages / Values Education", 
+            email: "m.cabrera@lasci.edu.ph", 
+            contact: "N/A", 
+            bio: "Mr. Cabrera is a dedicated **Filipino** educator who also handles **Values Education (ESP)**. He focuses on developing students' proficiency in the national language and promoting core ethical values.", 
+            subjects: [ 
+                { name: "Edukasyon sa Pagpapakatao (Values) (G7)", grades: ["Grade 7"] }, 
+                { name: "Edukasyon sa Pagpapakatao (Values) (G9)", grades: ["Grade 9"] },
+                { name: "Filipino (Pagbasa at Pagsusuri) (G10)", grades: ["Grade 10"] } 
+            ] 
+        };
+
+        // J08: Beau Darryl G. Panizales (MAPEH G7-G10)
+        const J08_DATA = { 
+            id: "J08", 
+            name: "Beau Darryl G. Panizales", 
+            subject: "MAPEH Teacher (G7-G10)", 
+            initials: "BDGP", 
+            color: "red-500", 
+            imgUrl: "https://placehold.co/100x100/ef4444/ffffff?text=BDGP", 
+            department: "MAPEH (Music, Arts, PE, Health)", 
+            email: "b.panizales@lasci.edu.ph", 
+            contact: "N/A", 
+            bio: "Mr. Panizales is a dynamic educator specializing in **MAPEH (Music, Arts, PE, Health)** for Junior High School. He is dedicated to fostering students' physical wellness and appreciation for the arts.", 
+            subjects: [ 
+                { name: "MAPEH (Music, Arts, PE, Health)", grades: ["Grade 7", "Grade 8", "Grade 9", "Grade 10"] } 
+            ] 
+        };
+
+        // J09: CRYSTAL JOY T. PARAGO (English G7, Filipino G7, G8)
+        const J09_DATA = { 
+            id: "J09", 
+            name: "CRYSTAL JOY T. PARAGO", 
+            subject: "English (G7), Filipino (G7, G8) / G8-Watson Adviser", 
+            initials: "CJP", 
+            color: "green-500", 
+            imgUrl: "https://placehold.co/100x100/10b981/ffffff?text=CJP", 
+            department: "Languages", 
+            email: "c.parago@lasci.edu.ph", 
+            contact: "N/A", 
+            bio: "Ms. Parago is the class adviser for **8-WATSON**. She teaches **English** for G7 and **Filipino** for G7 and G8, and co-advises the **KAPARIZ/LSDC** clubs, focusing on literary appreciation and expressive arts.", 
+            subjects: [ 
+                { name: "English Communication Arts (G7)", grades: ["Grade 7"] }, 
+                { name: "Filipino (Komunikasyon at Pananaliksik) (G7)", grades: ["Grade 7"] },
+                { name: "Filipino (Pagbasa at Pagsusuri) (G8 - 8-WATSON Adviser)", grades: ["Grade 8"] },
+                { name: "KAPARIZ/LSDC Club Adviser (Co-Curricular)", grades: ["Grade 7", "Grade 8", "Grade 9", "Grade 10"] } 
+            ] 
+        };
+
+        // J10: Joel Sareno (TLE G7-G10)
+        const J10_DATA = { 
+            id: "J10", 
+            name: "Joel Sareno", 
+            subject: "TLE (G7-G10) / G10-Hertz Adviser", 
+            initials: "JS", 
+            color: "orange-500", 
+            imgUrl: "https://placehold.co/100x100/f97316/ffffff?text=JS", 
+            department: "TLE & Vocational Arts", 
+            email: "j.sareno@lasci.edu.ph", 
+            contact: "N/A", 
+            bio: "Mr. Sareno holds a **BS in Fishery Education** and specializes in technical and vocational skills, teaching **TLE (Technology and Livelihood Education)** across all JHS levels. He is the class adviser for **G10 - HERTZ**.", 
+            subjects: [ 
+                { name: "TLE (Technology & Home Eco) (G10 X-HERTZ Adviser)", grades: ["Grade 10"] }, 
+                { name: "TLE (Technology & Home Eco) (G7, G8, G9)", grades: ["Grade 7", "Grade 8", "Grade 9"] } 
+            ]
+        };
+
+        // J13: Edmar E. Indefenso (New Math Teacher)
+        const J13_REYES_DATA = { 
+            id: "J13", 
+            name: "Edmar E. Indefenso", 
+            subject: "Advanced Mathematics, General Math", 
+            initials: "ENR", 
+            color: "orange-500", 
+            imgUrl: "https://placehold.co/100x100/f97316/ffffff?text=ENR", 
+            department: "Mathematics", 
+            email: "e.reyes@lasci.edu.ph", 
+            contact: "N/A", 
+            bio: "N/A", 
+            subjects: [ 
+                { name: "Mathematics (Grade 9)", grades: ["Grade 9"] }, 
+                { name: "Mathematics (Grade 10)", grades: ["Grade 10"] }, 
+                { name: "General Mathematics (G11)", grades: ["Grade 11"] }
+            ] 
+        };
+
+
+        // S01: Ms. Amanda Den-Den C. Austero (Filipino G9, G11)
+        const S01_DATA = { 
+            id: "S01", 
+            name: "Ms. Amanda Den-Den C. Austero", 
+            subject: "Filipino (G9, G11) / G11-Mitchell Adviser", 
+            initials: "ADCA", 
+            color: "fuchsia-400", 
+            imgUrl: "https://placehold.co/100x100/e879f9/ffffff?text=ADCA", 
+            department: "Humanities & Social Sciences", 
+            email: "a.austero@lasci.edu.ph", 
+            contact: "0998-777-5678", 
+            bio: "Ms. Austero is a dedicated educator specializing in **Filipino** language and literature. She is the adviser for the **11-Mitchell** class and teaches G9 and G11 Filipino subjects. She actively mentors the **KAPARIZ** club.", 
+            subjects: [ 
+                { name: "Filipino (Pagbasa at Pagsusuri) (G9)", grades: ["Grade 9"] }, 
+                { name: "Komunikasyon at Pananaliksik sa Wika at Kulturang Filipino (G11)", grades: ["Grade 11"] }, 
+                { name: "G11-Mitchell Class Adviser / KAPARIZ Club Advisor", grades: ["Grade 11", "Grade 12"] } 
+            ] 
+        };
+
+        // S11: Laurice Rivera Panting (New Communication Arts Teacher)
+        const S11_GARCIA_DATA = { 
+            id: "S11", 
+            name: "Laurice Rivera Panting", 
+            subject: "Communication Arts Specialist (Oral Com, EAPP)", 
+            initials: "LCG", 
+            color: "pink-500", 
+            imgUrl: "https://placehold.co/100x100/ec4899/ffffff?text=LCG", 
+            department: "Humanities & Communication", 
+            email: "l.garcia@lasci.edu.ph", 
+            contact: "N/A", 
+            bio: "N/A", 
+            subjects: [ 
+                { name: "Oral Communication in Context (G11)", grades: ["Grade 11"] }, 
+                { name: "21st Century Literature from the Philippines and the World (G11)", grades: ["Grade 11"] },
+                { name: "English for Academic and Professional Purposes (EAPP) (G12)", grades: ["Grade 12"] }
+            ] 
+        };
+
+        // S13: Joyce Delatorre Fantilagan (New Social Sci/ABM Teacher)
+        const S13_MANALO_DATA = { 
+            id: "S13", 
+            name: "Joyce Delatorre Fantilagan", 
+            subject: "Social Sciences & Entrepreneurship", 
+            initials: "JPM", 
+            color: "yellow-500", 
+            imgUrl: "https://placehold.co/100x100/eab308/ffffff?text=JPM", 
+            department: "Social Sciences / ABM", 
+            email: "N/A", 
+            contact: "N/A", 
+            bio: "N/A", 
+            subjects: [ 
+                { name: "Understanding Culture, Society, and Politics (UCSP) (G12)", grades: ["Grade 12"] }, 
+                { name: "Entrepreneurship (G12)", grades: ["Grade 12"] },
+                { name: "Introduction to the Philosophy of the Human Person (G12)", grades: ["Grade 12"] }
+            ] 
+        };
+        
+        // --- SHARED/CROSS-OVER FACULTY ---
+
+        // J011/S04: Mia Charez Agato (Physics, Pre-Cal, G8 Science)
+        const J011_S04_AGATO_DATA = { 
+            id: "J011", 
+            name: "Mia Charez Agato", 
+            subject: "Physics, Pre-Calculus, AI / G12-Newton Adviser", 
+            initials: "MCA", 
+            color: "cyan-500", 
+            imgUrl: "https://placehold.co/100x100/06b6d4/ffffff?text=MCA", 
+            department: "STEM / AI Innovation", 
+            email: "m.agato@lasci.edu.ph", 
+            contact: "N/A", 
+            bio: "Ms. Agato holds a **BSEE** and specializes in applied science, technology, and **AI Prompt Engineering**. She teaches **General Physics** and **Pre-Calculus** in SHS, G8 Science, and is the class adviser for **Grade 12 - NEWTON**.", 
+            subjects: [ 
+                { name: "General Physics 1 (G12)", grades: ["Grade 12"] }, 
+                { name: "Pre-Calculus (G11)", grades: ["Grade 11"] },
+                { name: "Physical Science (G8)", grades: ["Grade 8"] }, 
+                { name: "Pre-Calculus (G10)", grades: ["Grade 10"] }, // Placing here based on new data
+                { name: "Grade 12 - NEWTON Class Adviser", grades: ["Grade 12"] } 
+            ] 
+        };
+
+        // S05: Jovelyn P. Panganiban (Chemistry, Em Tech, Science G9)
+        const S05_PANGANIBAN_DATA = { 
+            id: "S05", 
+            name: "Jovelyn P. Panganiban", 
+            subject: "Chemistry, Em Tech, Integrated Science / MEd", 
+            initials: "JPP", 
+            color: "purple-500", 
+            imgUrl: "https://placehold.co/100x100/a855f7/ffffff?text=JPP", 
+            department: "STEM - Physical Sciences", 
+            email: "j.panganiban@lasci.edu.ph", 
+            contact: "N/A", 
+            bio: "Ms. Panganiban holds a **Master in Education** and specializes in Chemistry and technology. She teaches **General Chemistry** (G12), **Empowerment Technologies** (G11), and **Integrated Science** (G9).", 
+            subjects: [ 
+                { name: "General Chemistry 1 & 2 (G12)", grades: ["Grade 12"] }, 
+                { name: "Empowerment Technologies (Em Tech) (G11)", grades: ["Grade 11"] }, 
+                { name: "Integrated Science (G9 - Chemistry Focus)", grades: ["Grade 9"] }
+            ] 
+        };
+
+        // S06: Miko Job P. Sandoval (MIL, Research, AP G8)
+        const S06_SANDOVAL_DATA = { 
+            id: "S06", 
+            name: "Miko Job P. Sandoval", 
+            subject: "MIL, Research, AP / G12-Curie Adviser", 
+            initials: "MJPS", 
+            color: "blue-500", 
+            imgUrl: "https://placehold.co/100x100/3b82f6/ffffff?text=MJPS", 
+            department: "Social Sciences & Humanities", 
+            email: "m.sandoval@lasci.edu.ph", 
+            contact: "N/A", 
+            bio: "Mr. Sandoval is a dedicated Social Science Teacher, the class adviser for **Grade 12 - CURIE**. He teaches **Media and Information Literacy (MIL)**, **Practical Research**, and **Araling Panlipunan (AP)** for G8.", 
+            subjects: [ 
+                { name: "Media and Information Literacy (MIL) & Practical Research (G12)", grades: ["Grade 12"] }, 
+                { name: "AP (Araling Panlipunan) (G8)", grades: ["Grade 8"] }, 
+                { name: "G12 - CURIE Class Adviser", grades: ["Grade 12"] } 
+            ] 
+        };
+        
+        // S03/J12: Pauline Mae I. De Guia (School-wide PE/MAPEH/Values)
+        const S03_J12_DEGUIA_DATA = { 
+            id: "S03", 
+            name: "PAULINE MAE I. DE GUIA", 
+            subject: "School-wide PE/MAPEH Coordinator, ESP / G11-Tesla Adviser", 
+            initials: "PMIDG", 
+            color: "red-500", 
+            imgUrl: "https://placehold.co/100x100/ef4444/ffffff?text=PMIDG", 
+            department: "MAPEH & Values Education", 
+            email: "p.deguia@lasci.edu.ph", 
+            contact: "N/A", 
+            bio: "Ms. De Guia is the **School-wide PE and Health Coordinator** responsible for all wellness programs (G7-G12). She also teaches **Values Education (ESP)** and is the class adviser for **Grade 11 - TESLA**.", 
+            subjects: [ 
+                { name: "Physical Education and Health (School-wide G7-G12)", grades: ["Grade 7", "Grade 8", "Grade 9", "Grade 10", "Grade 11", "Grade 12"] },
+                { name: "Edukasyon sa Pagpapakatao (Values) (G10)", grades: ["Grade 10"] }, 
+                { name: "Grade 11 - TESLA Class Adviser", grades: ["Grade 11"] } 
+            ] 
+        };
+
+
+        // JHS Teacher List (Updated based on new assignments)
+        const jhsTeachers_full = [
+            J01_DATA, // G7 Math, G8 Math
+            J02_DATA, // AP G7, G9, G10
+            J03_DATA, // Science G7, Research G7/G8
+            J04_S02_GARAY_DATA, // Science G10
+            J05_DATA, // English G8, G9, G10
+            J06_DATA, // ESP G8, TLE G9, Research G9/G10
+            J07_DATA, // Filipino G10, Values G7, G9
+            J08_DATA, // MAPEH G7-G10
+            J09_DATA, // English G7, Filipino G7/G8
+            J10_DATA, // TLE G7, G8, G10
+            J011_S04_AGATO_DATA, // Science G8, Pre-Cal G10
+            S03_J12_DEGUIA_DATA, // ESP G10, School-wide PE (ID S03, placed in JHS list as J12 data)
+            J13_REYES_DATA // Math G9, G10
+        ];
+
+        // SHS Teacher List (Updated based on new assignments, removing S07, S08, S09, S10)
+        const shsTeachers_full = [
+            S01_DATA, // Filipino G9, G11
+            J04_S02_GARAY_DATA, // Gen Bio G11, Earth Science G11 (using J04 ID)
+            S03_J12_DEGUIA_DATA, // School-wide PE (using S03 ID)
+            J011_S04_AGATO_DATA, // Physics G12, Pre-Cal G11 (using J011 ID)
+            S05_PANGANIBAN_DATA, // Chemistry G12, Em Tech G11
+            S06_SANDOVAL_DATA, // MIL/Research G12, AP G8
+            S11_GARCIA_DATA, // Oral Com G11, EAPP G12
+            S13_MANALO_DATA // UCSP, Entrepreneurship, Philosophy G12
+        ];
+        
+        const ALL_TEACHERS = [...jhsTeachers_full, ...shsTeachers_full].reduce((acc, teacher) => {
+            acc[teacher.id] = teacher;
+            return acc;
+        }, {});
+        
+        const ALL_TEACHERS_ARRAY = [...jhsTeachers_full, ...shsTeachers_full];
+
+        // --- UTILITY FUNCTIONS (Unchanged) ---
+        
+        /** Converts markdown text to HTML for display */
+        function markdownToHtml(markdown) {
+            let html = markdown || '';
+            // Basic markdown conversion for display
+            html = html.replace(/^(### (.*$))/gim, '<h3 class="text-xl font-bold mt-2 mb-1 text-gray-800">$2</h3>') // H3
+                       .replace(/^(## (.*$))/gim, '<h2 class="text-2xl font-bold mt-2 mb-1 text-gray-800">$2</h2>') // H2
+                       .replace(/^(# (.*$))/gim, '<h1 class="text-3xl font-bold mt-2 mb-1 text-gray-800">$2</h1>') // H1
+                       .replace(/\*\*(.*?)\*\*/gim, '<strong>$1</strong>') // Bold
+                       .replace(/\*(.*?)\*\*/gim, '<em>$1</em>'); // Italic
+
+            // Simple list conversion
+            html = html.replace(/^- (.*$)/gim, '<li class="text-gray-700">$1</li>');
+            if (html.includes('<li>')) {
+                html = `<ul class="list-disc pl-5 space-y-1 mt-1">${html}</ul>`;
+            }
+            html = html.replace(/<\/ul>\n<ul>/gim, '');
+            
+            return html;
+        }
+
+        /** Adds a message to the chat history UI */
+        function addMessage(sender, text, isError = false) {
+            const historyDiv = document.getElementById('chat-history');
+            if (!historyDiv) return;
+
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `p-3 my-2 rounded-xl shadow-md max-w-[90%] transition duration-200 ${
+                sender === 'user' ? 'bg-indigo-100 self-end ml-auto text-right' : 
+                isError ? 'bg-red-100 text-red-800 self-start mr-auto' : 
+                'bg-white self-start mr-auto border border-gray-100'
+            }`;
+            
+            const senderSpan = document.createElement('span');
+            senderSpan.className = `block text-xs font-semibold mb-1 ${sender === 'user' ? 'text-indigo-600' : 'text-gray-600'}`;
+            senderSpan.textContent = sender === 'user' ? 'You' : 'LASCI Fact Book';
+            
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'ai-message-content text-gray-800 text-sm md:text-base whitespace-pre-wrap text-left';
+            contentDiv.innerHTML = markdownToHtml(text);
+
+            messageDiv.appendChild(senderSpan);
+            
+            messageDiv.appendChild(contentDiv); 
+            
+            historyDiv.appendChild(messageDiv);
+            
+            setTimeout(() => {
+                historyDiv.scrollTop = historyDiv.scrollHeight;
+            }, 50); 
+        }
+
+        /** STATIC function to handle button click and return pre-generated answer */
+        function handleStaticInput(questionKey) {
+            const data = STATIC_ANSWERS[questionKey];
+            if (!data) return;
+
+            // 1. Display user message (the prompt from the object)
+            addMessage('user', data.prompt);
+
+            // 2. Simulate typing/delay for a better UX
+            setTimeout(() => {
+                // 3. Display AI response
+                addMessage('ai', data.response);
+            }, 400); 
+        }
+
+        // --- ANIMATION & NAVIGATION (Unchanged) ---
+
+        /** Transitions the main view wrapper to the target position. */
+        function transitionWrapper(target) {
+            let translateValue;
+            if (target === 'home') {
+                translateValue = '0';
+            } else if (target === 'directory') {
+                translateValue = '-33.3333%'; 
+            } else if (target === 'profile') {
+                translateValue = '-66.6666%'; 
+            }
+            viewsWrapper.style.transform = `translateX(${translateValue})`;
+            currentView = target;
+        }
+
+        /** Clears animation classes for a list of elements */
+        function clearAnimationClasses(elements) {
+            elements.forEach(el => {
+                el.classList.remove('slide-in', 'slide-out', 'visible-state', 'transition-item');
+                el.style.transitionDelay = '';
+            });
+        }
+        
+        /** Animates elements for the transition. */
+        function animateElements(elements, direction, delayStart = 0) {
+            elements.forEach((el, index) => {
+                el.classList.add('transition-item');
+
+                el.classList.add(direction === 'in' ? 'slide-in' : 'slide-out');
+                el.classList.remove(direction === 'in' ? 'slide-out' : 'slide-in');
+                el.classList.remove('visible-state');
+                el.style.pointerEvents = 'none'; // Disable interaction during animation
+                
+                el.style.transitionDelay = `${delayStart + index * STAGGER_DELAY}ms`;
+                
+                if (direction === 'in') {
+                    // Start animation towards visible state
+                    setTimeout(() => {
+                        el.classList.add('visible-state');
+                        el.style.pointerEvents = 'auto'; // Re-enable interaction
+                    }, delayStart + index * STAGGER_DELAY + 50);
+                }
+            });
+        }
+        
+        /** Manages the full transition sequence between any two views. */
+        function transitionViews(target, data = null, teacherId = null) {
+            
+            currentDirectoryData = data;
+
+            let elementsOut = [];
+            
+            // Collect outgoing elements from the current view
+            if (currentView === 'home') {
+                elementsOut = homeElements;
+            } else if (currentView === 'directory') {
+                // Determine all currently visible elements in the directory view to slide out
+                const content = document.querySelector('#teacher-list:not(.hidden)') || document.querySelector('#ai-chat-container:not(.hidden)');
+                // Select only the direct children that are not children of initial-choices
+                const contentItems = Array.from(content ? content.children : [])
+                    .filter(child => !child.closest('#initial-choices'));
+
+                // Filter teacher cards only from the list, not the whole list element
+                const teacherCards = teacherListElement.classList.contains('hidden') ? [] : Array.from(teacherListElement.querySelectorAll('.teacher-card'));
+                
+                // Also get initial choices buttons if they are present
+                const initialChoices = document.getElementById('initial-choices') ? Array.from(document.getElementById('initial-choices').children) : [];
+
+                elementsOut = [directoryBackButton, sectionTitle, noResultsMessage, ...teacherCards, ...initialChoices];
+            } else if (currentView === 'profile') {
+                elementsOut = [profileBackButton, teacherProfileContainer];
+            }
+            
+            animateElements(elementsOut, 'out', 0);
+
+            // Stage 2: Wrapper Slide
+            setTimeout(() => {
+                transitionWrapper(target);
+            }, STAGGER_DELAY); 
+
+            // Stage 3: Content Swap & Slide In
+            setTimeout(() => {
+                // Content Switch Logic
+                if (target === 'directory') {
+                    if (data === 'LASCI_AI') {
+                        renderLasciAIChat();
+                    } else {
+                        renderTeacherDirectory(data);
+                    }
+                } else if (target === 'profile' && teacherId) {
+                    renderTeacherProfile(ALL_TEACHERS[teacherId]);
+                }
+                
+                // Determine Incoming Elements
+                let elementsIn = [];
+                if (target === 'home') {
+                    elementsIn = homeElements;
+                    searchInput.value = ''; // Clear search input when returning home
+                } else if (target === 'directory') {
+                    // Re-query for incoming directory content after rendering
+                    const initialChoices = document.getElementById('initial-choices') ? Array.from(document.getElementById('initial-choices').children) : [];
+                    const teacherCards = teacherListElement.classList.contains('hidden') ? [] : Array.from(teacherListElement.querySelectorAll('.teacher-card:not(.hidden)'));
+                    
+                    // We only animate elements that are visible (or about to be visible)
+                    elementsIn = [directoryBackButton, sectionTitle, ...teacherCards, ...initialChoices];
+                    
+                    // Add noResultsMessage if it is expected to be visible after the filter
+                    if (document.getElementById('no-results-message').classList.contains('hidden') === false) {
+                        elementsIn.push(noResultsMessage);
+                    }
+                } else if (target === 'profile') {
+                    elementsIn = [profileBackButton, teacherProfileContainer];
+                }
+                
+                animateElements(elementsIn, 'in', 0);
+                
+            }, TRANSITION_WAIT + STAGGER_DELAY); 
+            
+            // Stage 4: Cleanup
+            setTimeout(() => {
+                // Ensure all elements, especially home elements, are fully cleaned up to be clickable again
+                const allElements = document.querySelectorAll('.transition-item');
+                // Removed the clearAnimationClasses here to rely on animateElements/visible-state to manage pointer-events and transform
+                
+            }, TRANSITION_WAIT + (Math.max(elementsOut.length, 1) * STAGGER_DELAY) + ANIMATION_DURATION + 50);
+        }
+
+        
+        /** Renders the Teacher Directory content */
+        function renderTeacherDirectory(data) {
+            aiChatContainer.classList.add('hidden');
+            teacherListElement.classList.remove('hidden');
+            teacherListElement.className = 'grid gap-4 grid-cols-2 lg:grid-cols-3'; 
+
+            let title;
+            let teachersToRender;
+            
+            if (data === jhsTeachers_full) {
+                title = 'JHS Teacher Directory';
+                teachersToRender = jhsTeachers_full;
+            } else if (data === shsTeachers_full) {
+                title = 'SHS Teacher Directory';
+                teachersToRender = shsTeachers_full;
+            } else {
+                // Combined array for Search Results
+                const queryDisplay = activeSearchQuery ? activeSearchQuery.toUpperCase() : 'All Faculty';
+                title = `Search Results for: "${queryDisplay}"`;
+                teachersToRender = data;
+            }
+
+            sectionTitle.textContent = title;
+            // Render all cards first
+            teacherListElement.innerHTML = teachersToRender.map((t, index) => createTeacherCard(t, index)).join('');
+            
+            // Apply the filter if coming from a search
+            if (activeSearchQuery) {
+                applyFilterToDirectory(activeSearchQuery);
+            } else {
+                // Ensure filter is cleared if entering directory normally (all visible)
+                applyFilterToDirectory(''); 
+            }
+        }
+
+        /** Renders the functional AI Chat interface */
+        function renderLasciAIChat() {
+            teacherListElement.classList.add('hidden');
+            aiChatContainer.classList.remove('hidden');
+            sectionTitle.textContent = 'LASCI Instant Fact Book';
+            noResultsMessage.classList.add('hidden'); 
+            
+            setupAIChatHandlers();
+        }
+        
+        /** Filters teacher cards based on search input (Used for live filtering in Directory OR after redirect) */
+        function applyFilterToDirectory(query = null) {
+            const activeQuery = (query || searchInput.value).trim().toLowerCase();
+            const teacherCards = document.querySelectorAll('#teacher-list .teacher-card');
+
+            if (currentView !== 'directory' || !currentDirectoryData || currentDirectoryData === 'LASCI_AI') {
+                return; 
+            }
+            
+            let visibleCount = 0;
+            
+            teacherCards.forEach(card => {
+                const teacherId = card.getAttribute('data-teacher-id');
+                const teacher = ALL_TEACHERS[teacherId]; 
+                
+                let isVisible = true;
+                if (activeQuery.length > 0) {
+                    // Check if name, subject, department, or bio contains the query
+                    const nameMatch = teacher.name.toLowerCase().includes(activeQuery);
+                    const subjectMatch = teacher.subject.toLowerCase().includes(activeQuery);
+                    const departmentMatch = teacher.department.toLowerCase().includes(activeQuery);
+                    const bioMatch = teacher.bio.toLowerCase().includes(activeQuery);
+
+                    isVisible = nameMatch || subjectMatch || departmentMatch || bioMatch;
+                }
+
+                if (isVisible) {
+                    card.classList.remove('hidden');
+                    visibleCount++;
+                } else {
+                    card.classList.add('hidden');
+                }
+            });
+
+            // Show or hide the no-results message
+            if (visibleCount === 0 && activeQuery.length > 0) {
+                 noResultsMessage.textContent = `No teachers matched your search for "${activeQuery}". Try a different term.`;
+                 noResultsMessage.classList.remove('hidden');
+            } else {
+                noResultsMessage.classList.add('hidden');
+            }
+        }
+
+        /** Function to create a single teacher card HTML */
+        function createTeacherCard(teacher, index) {
+            // Note: The index here is the index within the currently filtered/displayed list.
+            const teacherNumber = index + 1; 
+            const borderColorClass = `border-${teacher.color.split('-')[0]}-600`; 
+
+            return `
+                <div class="teacher-card col-span-1 bg-gray-800 p-4 rounded-xl shadow-lg text-center 
+                            hover:shadow-2xl hover:ring-2 hover:ring-${teacher.color}/50 transition-shadow border-2 border-transparent 
+                            hover:border-${teacher.color.split('-')[0]}-500/50 transition-item slide-in cursor-pointer relative" 
+                            data-teacher-id="${teacher.id}">
+                    <!-- Teacher Index Number for easy reference -->
+                    <span class="absolute top-0 left-0 bg-green-600 text-white text-xs font-extrabold px-2 py-1 rounded-br-lg rounded-tl-xl shadow-md z-10">
+                        #${teacherNumber}
+                    </span>
+                    <img src="${teacher.imgUrl}" alt="${teacher.name}" 
+                         class="w-16 h-16 rounded-full mx-auto mb-2 object-cover border-4 ${borderColorClass} shadow-xl" 
+                         onerror="this.onerror=null; this.src='https://placehold.co/100x100/374151/ffffff?text=${teacher.initials}'">
+                    <p class="text-sm font-semibold text-white leading-tight">${teacher.name}</p>
+                    <p class="text-xs text-${teacher.color} font-medium mt-1">${teacher.subject}</p>
+                </div>
+            `;
+        }
+
+        /** Renders the full teacher profile in the third view. (Logic updated for Grade 7 link) */
+        function renderTeacherProfile(teacher) {
+            const imageBorderClass = `border-${teacher.color.split('-')[0]}-600`;
+            
+            // Define the specific Grade 7 resource link
+            const GRADE_7_RESOURCE_URL = "https://docs.google.com/document/d/1USqzSr7XVJ2ozhYwoxGQsJ7t_9HGzSA1C7FiojZgwm8/mobilebasic";
+
+            let html = `
+                <div class="text-center mb-6">
+                    <img src="${teacher.imgUrl}" alt="${teacher.name}" 
+                         class="w-24 h-24 rounded-full mx-auto mb-3 object-cover border-4 ${imageBorderClass} shadow-xl" 
+                         onerror="this.onerror=null; this.src='https://placehold.co/100x100/374151/ffffff?text=${teacher.initials}'">
+                    <h2 class="text-2xl font-bold text-white">${teacher.name}</h2>
+                    <p class="text-${teacher.color} font-medium">${teacher.subject}</p>
+                </div>
+
+                <div class="mb-6">
+                    <h3 class="text-lg font-semibold text-gray-300 border-b border-gray-700 pb-1 mb-2">Biography</h3>
+                    <p class="text-gray-400 text-sm italic">${teacher.bio}</p>
+                </div>
+
+                <div class="mb-6 pt-4 border-t border-gray-700">
+                    <h3 class="text-lg font-semibold text-gray-300 border-b border-gray-700 pb-1 mb-3">Contact & Department</h3>
+                    <div class="space-y-2 text-sm">
+                        <p class="text-gray-400 flex items-center">
+                            <svg class="w-4 h-4 mr-3 text-cyan-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
+                            <span class="font-medium text-white mr-2">Email:</span> <a href="mailto:${teacher.email}" class="hover:text-cyan-400 transition-colors">${teacher.email || 'N/A'}</a>
+                        </p>
+                        <p class="text-gray-400 flex items-center">
+                            <svg class="w-4 h-4 mr-3 text-cyan-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                            <span class="font-medium text-white mr-2">Department:</span> ${teacher.department || 'General Faculty'}
+                        </p>
+                        <p class="text-gray-400 flex items-center">
+                            <svg class="w-4 h-4 mr-3 text-cyan-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.5l1 4h5l1-4H19a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V5z"></path></svg>
+                            <span class="font-medium text-white mr-2">Mobile:</span> ${teacher.contact || 'N/A (See Email)'}
+                        </p>
+                    </div>
+                </div>
+                
+                <div>
+                    <h3 class="text-lg font-semibold text-gray-300 border-b border-gray-700 pb-1 mb-3">Subjects Taught</h3>
+                    ${teacher.subjects.map((subject, index) => {
+                        
+                        // Logic to generate grade badges, adding link for Grade 7
+                        const gradesHtml = subject.grades.map(grade => {
+                            if (grade.includes("Grade 7")) {
+                                // Grade 7 specific link badge (Blue background, link icon)
+                                return `<a href="${GRADE_7_RESOURCE_URL}" target="_blank" class="hover:no-underline rounded-full inline-block">
+                                            <span class="bg-blue-900/50 text-blue-300 px-2 py-0.5 rounded-full text-xs flex items-center font-medium hover:bg-blue-800 transition-colors">
+                                                ${grade} 
+                                                <!-- External Link Icon -->
+                                                <svg class="w-3 h-3 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
+                                            </span>
+                                        </a>`;
+                            }
+                            // Default badge for all other grades (Green background)
+                            return `<span class="bg-green-900/50 text-green-300 px-2 py-0.5 rounded-full text-xs">${grade}</span>`;
+                        }).join('');
+
+                        return `
+                            <div class="subject-item mb-2 bg-gray-700 rounded-lg overflow-hidden">
+                                <button class="w-full text-left p-3 flex justify-between items-center text-white font-medium hover:bg-gray-600 transition-colors"
+                                    data-subject-index="${index}">
+                                    <span>${subject.name}</span>
+                                    <svg class="w-4 h-4 transform transition-transform duration-300" data-arrow-index="${index}" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                                    </svg>
+                                </button>
+                                <div class="subject-grades text-sm text-gray-300 px-3 pb-2" data-grades-index="${index}">
+                                    <div class="flex flex-wrap gap-2">
+                                        <p class="text-white font-semibold mr-2">Grades:</p>
+                                        ${gradesHtml}
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            `;
+            teacherProfileContainer.innerHTML = html;
+        }
+
+        /** Sets up handlers specific to the AI chat interface (Logic unchanged) */
+        function setupAIChatHandlers() {
+            const choicesContainer = document.getElementById('initial-choices');
+            const chatHistory = document.getElementById('chat-history');
+
+            choicesContainer.innerHTML = '';
+            
+            if (chatHistory.children.length === 0) {
+                 setTimeout(() => {
+                    addMessage('ai', "Hello! I am the **LASCI Instant Fact Book**. Select a topic below to get an immediate, pre-generated answer about the school, study tips, or environment!");
+                }, 500);
+            }
+
+            const initialChoices = [
+                { key: "Study Methods", text: "Study Methods" },
+                { key: "Fun Trivia", text: "Fun Trivia" },
+                { key: "Environment Suggestion", text: "Environment Suggestion" },
+                { key: "All About LASCI", text: "All About LASCI" },
+            ];
+
+            initialChoices.forEach(choice => {
+                const button = document.createElement('button');
+                button.textContent = choice.text;
+                button.className = 'flex-1 m-1 p-2 bg-indigo-500 hover:bg-indigo-600 text-white font-medium rounded-xl transition duration-150 ease-in-out shadow-lg text-xs sm:text-sm transition-item';
+                button.addEventListener('click', () => {
+                    handleStaticInput(choice.key);
+                });
+                choicesContainer.appendChild(button);
+            });
+        }
+        
+        /** Core function to initiate search and redirect from Home screen */
+        function initiateSearchRedirect() {
+            const query = searchInput.value.trim();
+            if (query.length === 0) {
+                searchInput.placeholder = "Please enter a term to search...";
+                setTimeout(() => searchInput.placeholder = "Search for a teacher, subject, or grade...", 1500);
+                return;
+            }
+            
+            activeSearchQuery = query; 
+            // Pass the combined array to search all faculty
+            transitionViews('directory', ALL_TEACHERS_ARRAY); 
+        }
+
+        // --- Event Listener Setup (Unchanged) ---
+        function setupEventListeners() {
+            // 1. HOME CARD CLICKS (JHS, SHS, AI)
+            jhsCard.addEventListener('click', () => {
+                transitionViews('directory', jhsTeachers_full);
+            });
+
+            shsCard.addEventListener('click', () => {
+                transitionViews('directory', shsTeachers_full);
+            });
+            
+            lasciAiCard.addEventListener('click', () => {
+                transitionViews('directory', 'LASCI_AI');
+            });
+            
+            // 2. SEARCH INPUT LISTENERS
+            searchInput.addEventListener('keydown', (event) => {
+                if (event.key === 'Enter' && currentView === 'home') {
+                    initiateSearchRedirect();
+                    event.preventDefault(); 
+                }
+            });
+            
+            searchInput.addEventListener('input', () => {
+                if (currentView === 'directory' && currentDirectoryData !== 'LASCI_AI') {
+                    // Live filtering when already in the directory view
+                    applyFilterToDirectory();
+                }
+            });
+
+            // 3. BACK BUTTONS
+            directoryBackButton.addEventListener('click', () => {
+                searchInput.value = '';
+                applyFilterToDirectory('');
+                activeSearchQuery = null;
+                transitionViews('home');
+            });
+            
+            profileBackButton.addEventListener('click', () => {
+                transitionViews('directory', currentDirectoryData);
+            });
+
+            // 4. DELEGATED CLICKS (Teacher Card & Subject Toggle)
+            viewsWrapper.addEventListener('click', (event) => {
+                // Teacher Card Click -> Profile View
+                const teacherCard = event.target.closest('.teacher-card');
+                if (teacherCard) {
+                    const teacherId = teacherCard.getAttribute('data-teacher-id');
+                    if (teacherId) {
+                        transitionViews('profile', currentDirectoryData, teacherId);
+                    }
+                }
+
+                // Subject Toggle Click -> Expand Grades
+                const subjectButton = event.target.closest('button[data-subject-index]');
+                if (subjectButton && currentView === 'profile') {
+                    const index = subjectButton.getAttribute('data-subject-index');
+                    const gradesDiv = teacherProfileContainer.querySelector(`div[data-grades-index="${index}"]`);
+                    const arrowSvg = teacherProfileContainer.querySelector(`svg[data-arrow-index="${index}"]`);
+                    
+                    if (gradesDiv) {
+                        const isOpen = gradesDiv.classList.toggle('open');
+                        if (arrowSvg) {
+                            arrowSvg.style.transform = isOpen ? 'rotate(180deg)' : 'rotate(0deg)';
+                        }
+                    }
+                }
+            });
+        }
+
+
+        // --- FIREBASE INITIALIZATION (Unchanged) ---
+        async function firebaseInit() {
+            if (!firebaseConfig) {
+                console.error("Firebase config is missing.");
+                return;
+            }
+            
+            try {
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+                setLogLevel('error'); 
+
+                if (initialAuthToken) {
+                    await signInWithCustomToken(auth, initialAuthToken);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                userId = auth.currentUser?.uid || crypto.randomUUID();
+                
+            } catch (error) {
+                console.error("Firebase authentication failed:", error);
+            }
+        }
+
+        // --- Initial setup function (Unchanged) ---
+        function initializeView() {
+            if (isInitialized) return;
+            isInitialized = true;
+            
+            // 1. Initial visual setup
+            viewsWrapper.style.transform = 'translateX(0)';
+            
+            // FIX: Restore clickability and visibility immediately on load, while keeping the animation class
+            homeElements.forEach(el => {
+                // This ensures that the elements are immediately in the visible state, 
+                // overriding the opacity: 0 and transform of 'slide-in' on page load,
+                // but keeping 'transition-item' so they can animate later.
+                el.classList.add('transition-item', 'visible-state'); 
+                el.classList.remove('slide-in', 'slide-out');
+                el.style.transitionDelay = ''; 
+                el.style.pointerEvents = 'auto'; // Ensure clickability
+            });
+            
+            // Set up directory/profile elements to be ready for slide-in animation later
+            const directoryInitialElements = [directoryBackButton, sectionTitle, noResultsMessage];
+            const profileInitialElements = [profileBackButton, teacherProfileContainer];
+            
+            [...directoryInitialElements, ...profileInitialElements].forEach(el => {
+                 // Elements must start with slide-in so they are hidden and off-screen
+                 el.classList.add('slide-in', 'transition-item'); 
+                 el.classList.remove('visible-state');
+            });
+            
+            aiChatContainer.classList.add('hidden'); 
+            teacherListElement.classList.remove('hidden'); 
+
+            currentView = 'home';
+            currentDirectoryData = jhsTeachers_full; 
+
+            // 2. Initialize Firebase (Non-critical path for UI)
+            firebaseInit();
+        }
+        
+        // --- RUNTIME (Unchanged) ---
+        initializeView();
+        setupEventListeners(); // Attach event handlers immediately
+        
+    </script>
+</body>
+</html> Elements must start with slide-in so they are hidden and off-screen
+                 el.classList.add('slide-in', 'transition-item'); 
+                 el.classList.remove('visible-state');
+            });
+            
+            aiChatContainer.classList.add('hidden'); 
+            teacherListElement.classList.remove('hidden'); 
+
+            currentView = 'home';
+            currentDirectoryData = jhsTeachers_full; 
+
+            // 2. Initialize Firebase (Non-critical path for UI)
+            firebaseInit();
+        }
+        
+        // --- RUNTIME (Unchanged) ---
+        initializeView();
+        setupEventListeners(); // Attach event handlers immediately
+        
+    </script>
+</body>
+</html>
